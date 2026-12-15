@@ -1,3 +1,4 @@
+
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -8,33 +9,31 @@ const router = Router();
 
 const registerSchema = z.object({
   fullName: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(8),
+  email: z.string().email().optional(),
   phone: z.string().optional(),
+  password: z.string().min(8),
   role: z.enum(["CUSTOMER", "MERCHANT", "TRANSPORTER"]).default("CUSTOMER"),
   businessName: z.string().optional(),
-});
+}).refine(
+  (data) => Boolean(data.email?.trim() || data.phone?.trim()),
+  { message: "Provide either an email address or phone number", path: ["email"] }
+);
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  identifier: z.string().min(1),
   password: z.string().min(1),
 });
 
 function createToken(user: { id: string; role: string }) {
   const secret = process.env.JWT_SECRET;
 
-  if (!secret) {
-    throw new Error("JWT_SECRET is not configured");
-  }
+  if (!secret) throw new Error("JWT_SECRET is not configured");
 
-  return jwt.sign(
-    { sub: user.id, role: user.role },
-    secret,
-    { expiresIn: "7d" }
-  );
+  return jwt.sign({ sub: user.id, role: user.role }, secret, {
+    expiresIn: "7d",
+  });
 }
 
-// REGISTER
 router.post("/register", async (req: Request, res: Response) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
@@ -48,7 +47,8 @@ router.post("/register", async (req: Request, res: Response) => {
     }
 
     const data = parsed.data;
-    const email = data.email.toLowerCase().trim();
+    const email = data.email?.trim().toLowerCase() || null;
+    const phone = data.phone?.trim() || null;
 
     if (data.role === "MERCHANT" && !data.businessName?.trim()) {
       return res.status(400).json({
@@ -57,14 +57,19 @@ router.post("/register", async (req: Request, res: Response) => {
       });
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(email ? [{ email }] : []),
+          ...(phone ? [{ phone }] : []),
+        ],
+      },
     });
 
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "Email is already registered",
+        message: "Email or phone number is already registered",
       });
     }
 
@@ -91,8 +96,8 @@ router.post("/register", async (req: Request, res: Response) => {
       data: {
         fullName: data.fullName.trim(),
         email,
+        phone,
         password: hashedPassword,
-        phone: data.phone?.trim() || null,
         role: data.role,
         ...profile,
       },
@@ -123,7 +128,6 @@ router.post("/register", async (req: Request, res: Response) => {
   }
 });
 
-// LOGIN
 router.post("/login", async (req: Request, res: Response) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
@@ -136,16 +140,19 @@ router.post("/login", async (req: Request, res: Response) => {
       });
     }
 
-    const email = parsed.data.email.toLowerCase().trim();
+    const identifier = parsed.data.identifier.trim();
+    const isEmail = identifier.includes("@");
 
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const user = await prisma.user.findFirst({
+      where: isEmail
+        ? { email: identifier.toLowerCase() }
+        : { phone: identifier },
     });
 
     if (!user || !(await bcrypt.compare(parsed.data.password, user.password))) {
       return res.status(401).json({
         success: false,
-        message: "Invalid email or password",
+        message: "Invalid email/phone number or password",
       });
     }
 
@@ -174,3 +181,4 @@ router.post("/login", async (req: Request, res: Response) => {
 });
 
 export default router;
+
