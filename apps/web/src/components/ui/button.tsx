@@ -18,6 +18,9 @@ const buttonVariants = cva(
           "border border-input bg-field text-foreground hover:bg-surface active:bg-surface-high",
         ghost:
           "text-foreground hover:bg-surface-high active:bg-surface-highest aria-expanded:bg-surface-high",
+        // On the deep green band only (bg-brand-800). Green text on white.
+        inverse:
+          "bg-field text-primary-strong hover:bg-primary-soft active:bg-primary-soft",
         destructive:
           "bg-danger text-white hover:bg-danger-strong active:bg-danger-strong",
         link: "h-auto px-0 text-primary-strong underline underline-offset-4 hover:text-primary",
