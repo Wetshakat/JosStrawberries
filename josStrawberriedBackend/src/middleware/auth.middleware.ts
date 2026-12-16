@@ -87,31 +87,10 @@ export async function requireApprovedProvider(
       });
     }
 
-    if (req.auth.role === UserRole.MERCHANT) {
-      const merchant = await prisma.merchantProfile.findUnique({
-        where: { userId: req.auth.userId },
-        select: { isApproved: true },
-      });
-
-      if (!merchant || !merchant.isApproved) {
-        return res.status(403).json({
-          success: false,
-          message: "Your merchant account is awaiting admin approval",
-        });
-      }
-    } else if (req.auth.role === UserRole.TRANSPORTER) {
-      const transporter = await prisma.transporterProfile.findUnique({
-        where: { userId: req.auth.userId },
-        select: { isApproved: true },
-      });
-
-      if (!transporter || !transporter.isApproved) {
-        return res.status(403).json({
-          success: false,
-          message: "Your transporter account is awaiting admin approval",
-        });
-      }
-    } else {
+    if (
+      req.auth.role !== UserRole.MERCHANT &&
+      req.auth.role !== UserRole.TRANSPORTER
+    ) {
       return res.status(403).json({
         success: false,
         message: "This resource is only available to providers",

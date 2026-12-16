@@ -27,7 +27,6 @@ router.get("/cold-rooms", async (_req: Request, res: Response) => {
       where: {
         isActive: true,
         merchant: {
-          isApproved: true,
           user: { isActive: true },
         },
       },
@@ -61,7 +60,6 @@ router.get("/cold-rooms/:coldRoomId", async (req: Request, res: Response) => {
         id: String(req.params.coldRoomId),
         isActive: true,
         merchant: {
-          isApproved: true,
           user: { isActive: true },
         },
       },
@@ -128,7 +126,6 @@ router.post(
               id: coldRoomId,
               isActive: true,
               merchant: {
-                isApproved: true,
                 user: { isActive: true },
               },
             },
