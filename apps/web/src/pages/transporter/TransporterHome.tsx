@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryOptions } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
@@ -175,7 +175,7 @@ function RegisterVehicleForm({ onDone }: { onDone: () => void }) {
     const next: Errors = {};
     if (vehicleNumber.length < 2) next.vehicleNumber = 'Enter the vehicle plate/number.';
     if (vehicleType.length < 2) next.vehicleType = 'Enter the vehicle type (e.g. Reefer van).';
-    if (!(capacityKg > 0)) next.capacityKg = 'Enter a capacity in kg.';
+    if (!Number.isInteger(capacityKg) || capacityKg <= 0) next.capacityKg = 'Enter a positive whole-number capacity in kg.';
     setErrors(next);
     if (Object.keys(next).length === 0) reg.mutate({ vehicleNumber, vehicleType, capacityKg });
   }
@@ -248,8 +248,16 @@ function RequestCard({
   vehicles: BackendVehicle[];
   onAccepted: () => void;
 }) {
-  const availableVehicles = vehicles.filter((v) => v.isAvailable);
-  const [selectedVehicleId, setSelectedVehicleId] = useState(availableVehicles[0]?.id ?? '');
+  const suitableVehicles = vehicles.filter(
+    (v) => v.isAvailable && v.isRefrigerated && v.capacityKg >= request.quantityKg,
+  );
+  const [selectedVehicleId, setSelectedVehicleId] = useState('');
+
+  useEffect(() => {
+    if (!suitableVehicles.some((v) => v.id === selectedVehicleId)) {
+      setSelectedVehicleId(suitableVehicles[0]?.id ?? '');
+    }
+  }, [vehicles, request.quantityKg, selectedVehicleId]);
 
   const accept = useMutation({
     mutationFn: () => acceptTransportRequest(request.id, selectedVehicleId),
@@ -268,8 +276,10 @@ function RequestCard({
           {request.quantityKg} kg · Pickup: {new Date(request.pickupDate).toLocaleDateString('en-NG')}
         </p>
       </div>
-      {availableVehicles.length === 0 ? (
-        <p className="text-13 text-warning-strong">No available vehicles. Mark a vehicle as available first.</p>
+      {suitableVehicles.length === 0 ? (
+        <p className="text-13 text-warning-strong">
+          No suitable available refrigerated vehicle has enough capacity for this request.
+        </p>
       ) : (
         <div className="flex items-center gap-10">
           <select
@@ -277,7 +287,7 @@ function RequestCard({
             value={selectedVehicleId}
             onChange={(e) => setSelectedVehicleId(e.target.value)}
           >
-            {availableVehicles.map((v) => (
+            {suitableVehicles.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.vehicleNumber} ({v.vehicleType}, {v.capacityKg} kg)
               </option>
