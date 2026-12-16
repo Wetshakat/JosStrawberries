@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { CircleHelpIcon, MailIcon, PhoneIcon, UserRoundIcon } from 'lucide-react';
-import { AccountGroup, AccountHeader, AccountRow, EditDetailsSheet, LogOutGroup } from '@/components/account';
+import { AccountGroup, AccountHeader, AccountRow, LogOutGroup } from '@/components/account';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatPhone } from '@/lib/phone';
@@ -49,18 +48,17 @@ export function FarmerAccountPage() {
 }
 
 function FarmerAccount({ user }: { user: User }) {
-  const [editing, setEditing] = useState(false);
   return (
     <>
       <AccountHeader user={user} />
       <AccountGroup title="Your details">
-        <AccountRow icon={UserRoundIcon} label="Name" value={user.fullName} onClick={() => setEditing(true)} />
+        <AccountRow icon={UserRoundIcon} label="Name" value={user.fullName} />
         <AccountRow icon={PhoneIcon} label="Phone" value={formatPhone(user.phone)} />
-        <AccountRow icon={MailIcon} label="Email" value={user.email ?? 'Add an email'} onClick={() => setEditing(true)} />
+        <AccountRow icon={MailIcon} label="Email" value={user.email ?? 'Not provided'} />
       </AccountGroup>
       <HelpGroup />
+      <p className="text-13 text-muted-foreground">Profile editing is not available yet.</p>
       <LogOutGroup />
-      <EditDetailsSheet user={user} open={editing} onOpenChange={setEditing} />
     </>
   );
 }

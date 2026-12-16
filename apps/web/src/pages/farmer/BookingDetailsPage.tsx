@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftIcon, CheckIcon, CircleCheckIcon, CopyIcon, ThermometerIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, CircleCheckIcon, CopyIcon } from 'lucide-react';
 import { SuccessMoment } from '@/components/motion';
 import { StatusBadge } from '@/components/StatusBadge';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,7 +21,7 @@ import { api, ApiError, unwrap } from '@/lib/api';
 import { formatDateTime, formatDayRange, formatKg, formatMoney } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { bookingStatusLook } from '@/lib/status';
-import type { Booking, ProduceType } from '@/lib/types';
+import type { Booking } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { paths, produceTypesQuery } from './coldRoomSearch';
 import { bookingQuery, DetailRow, formatTime, startPayment, useNow } from './bookingShared';
@@ -105,7 +104,7 @@ function Details({ booking }: { booking: Booking }) {
           </h1>
           <p data-success-text className="text-16 text-muted-foreground">
             {booking.status === 'CONFIRMED'
-              ? `${booking.unit.name} is ready for your produce. We sent your booking code to ${formatPhone(me.user.phone)}.`
+              ? `${booking.unit.name} is ready for your produce.${me.user.phone ? ` We sent your booking code to ${formatPhone(me.user.phone)}.` : ''}`
               : `We sent your trip to ${booking.unit.ownerName}. We text you when they accept.`}
           </p>
         </SuccessMoment>
@@ -132,7 +131,7 @@ function Details({ booking }: { booking: Booking }) {
 
       <StatusNote booking={booking} payError={payError} pay={pay} />
 
-      {live && <LiveTemperature unitId={booking.unit.id} produce={produce} />}
+      {live && <p className="text-13 text-muted-foreground">Live temperature readings are not available yet.</p>}
 
       {trip && booking.mobile ? (
         <Section title="Trip">
@@ -399,50 +398,6 @@ function Note({ tone, title, children }: { tone: keyof typeof noteTone; title: s
     <section className={cn('flex flex-col gap-4 rounded-17 p-17 text-16', noteTone[tone])}>
       <h2 className="text-16 font-semibold">{title}</h2>
       {children}
-    </section>
-  );
-}
-
-function LiveTemperature({ unitId, produce }: { unitId: string; produce?: ProduceType }) {
-  const now = useNow();
-  const latest = useQuery({
-    queryKey: ['reading', unitId],
-    queryFn: () => unwrap(api.GET('/units/{id}/readings/latest', { params: { path: { id: unitId } } })),
-    refetchInterval: 60_000,
-  });
-  const reading = latest.data?.reading;
-  if (!latest.data?.hasDevice || !reading) return null;
-
-  const range = produce?.safeRange;
-  const inRange = range ? reading.temperatureC >= range.tempMinC && reading.temperatureC <= range.tempMaxC : undefined;
-  const minutes = Math.max(0, Math.round((now - Date.parse(reading.recordedAt)) / 60_000));
-  return (
-    <section aria-labelledby="temp-now" className="flex items-start gap-10 rounded-17 bg-surface p-10 pr-17">
-      <span className="flex size-44 shrink-0 items-center justify-center rounded-full bg-primary-soft">
-        <ThermometerIcon aria-hidden="true" className="size-20 text-primary-strong" />
-      </span>
-      <div className="flex flex-1 flex-col gap-2 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <h2 id="temp-now" className="text-16 font-semibold">
-            {reading.temperatureC.toFixed(1)} °C now
-          </h2>
-          {inRange !== undefined && (
-            <Badge variant={inRange ? 'success' : 'warning'}>{inRange ? 'Safe' : 'Outside the safe range'}</Badge>
-          )}
-        </div>
-        {range && produce && (
-          <p className="text-13">
-            Safe for {produce.name.toLowerCase()}: {range.tempMinC}–{range.tempMaxC} °C
-          </p>
-        )}
-        <p className="text-13 text-muted-foreground">
-          {latest.data.online === false
-            ? `The sensor is offline. Last reading ${formatDateTime(reading.recordedAt)}.`
-            : minutes < 1
-              ? 'Updated just now'
-              : `Updated ${minutes} min ago`}
-        </p>
-      </div>
     </section>
   );
 }

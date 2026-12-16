@@ -171,7 +171,9 @@ function Review({ unitId, search }: { unitId: string; search: ColdRoomSearch }) 
           </li>
           <li className="flex gap-10">
             <MessageSquareIcon aria-hidden="true" className="size-20 shrink-0 text-brand-500" />
-            We text your booking code to {formatPhone(me.user.phone)}.
+            {me.user.phone
+              ? `We text your booking code to ${formatPhone(me.user.phone)}.`
+              : 'We will send your booking confirmation.'}
           </li>
         </ul>
       </main>

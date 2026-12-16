@@ -1,34 +1,52 @@
-import type { Tokens } from './types';
+/**
+ * Token storage for the JOS Strawberries backend.
+ *
+ * The backend issues a single JWT (7-day expiry, no refresh token endpoint).
+ * We store it in localStorage so page reloads keep the user signed in, and
+ * also keep an in-memory copy for quick synchronous access.
+ *
+ * The old contract expected separate accessToken + refreshToken. We preserve
+ * the same public API (setTokens, getAccessToken, clearTokens, endSession) so
+ * no screen code needs to change.
+ */
 
-// The access token lives only in memory, so a script that reads storage
-// cannot take it. The refresh token is kept in localStorage, so a page
-// reload keeps the user logged in: the first request returns 401, the API
-// client refreshes once, and the request runs again.
-const REFRESH_KEY = 'jsg.refreshToken';
+const TOKEN_KEY = 'jsg.token';
 
-let accessToken: string | null = null;
-const logoutListeners = new Set<() => void>();
+// In-memory copy. Set from localStorage on first read.
+let cachedToken: string | null = null;
 
-export function getAccessToken() {
-  return accessToken;
+export function getAccessToken(): string | null {
+  if (cachedToken) return cachedToken;
+  const stored = localStorage.getItem(TOKEN_KEY);
+  if (stored) cachedToken = stored;
+  return cachedToken;
 }
 
-export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_KEY);
+/** No refresh token exists in this backend. Returns null always. */
+export function getRefreshToken(): string | null {
+  return null;
 }
 
-/** Call after log-in, register, OTP verify or refresh. */
-export function setTokens(tokens: Tokens) {
-  accessToken = tokens.accessToken;
-  localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+/**
+ * Save tokens after login / register.
+ * The contract shape has { accessToken, refreshToken } but the backend only
+ * sends one token. We accept both shapes.
+ */
+export function setTokens(tokens: { accessToken?: string; refreshToken?: string; token?: string }) {
+  const t = tokens.accessToken ?? tokens.token ?? '';
+  if (!t) return;
+  cachedToken = t;
+  localStorage.setItem(TOKEN_KEY, t);
 }
 
 export function clearTokens() {
-  accessToken = null;
-  localStorage.removeItem(REFRESH_KEY);
+  cachedToken = null;
+  localStorage.removeItem(TOKEN_KEY);
 }
 
-/** Runs when the session ends because a refresh failed. Returns an unsubscribe function. */
+const logoutListeners = new Set<() => void>();
+
+/** Runs when the session ends (token expired / invalid). Returns an unsubscribe function. */
 export function onSessionEnded(listener: () => void) {
   logoutListeners.add(listener);
   return () => {
@@ -38,5 +56,5 @@ export function onSessionEnded(listener: () => void) {
 
 export function endSession() {
   clearTokens();
-  logoutListeners.forEach((listener) => listener());
+  logoutListeners.forEach((l) => l());
 }

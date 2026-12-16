@@ -7,25 +7,29 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { setTokens } from '@/lib/auth';
-import { PHONE_ERROR, toE164 } from '@/lib/phone';
-import { ownerPaths, safeNext } from '@/lib/session';
+import { homeFor, meQuery, safeNext } from '@/lib/session';
 import { OnboardingPage, PasswordInput } from '../owner/onboarding/OnboardingPage';
 
-type Errors = Partial<Record<'fullName' | 'phone' | 'password' | 'form', string>>;
+type Errors = Partial<Record<'fullName' | 'businessName' | 'contact' | 'password' | 'form', string>>;
 
 const copy = {
   OWNER: {
     title: 'List your cold storage',
-    intro: 'Create an owner account. Farmers near you can then book your cold rooms and vehicles.',
+    intro: 'Create a merchant account. Farmers near you can then book your cold rooms.',
   },
   FARMER: {
     title: 'Create your account',
-    intro: 'Book cold storage near your farm, and pay safely online.',
+    intro: 'Book cold storage near your farm.',
+  },
+  TRANSPORTER: {
+    title: 'Register as a transporter',
+    intro: 'List your refrigerated vehicle and accept transport requests.',
   },
 };
 
-// Owner: Figma "Owner / 1 Create account". Farmer: the same form, without steps.
-export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' }) {
+// Registration page. Role controls the copy.
+// OWNER = MERCHANT in the backend, FARMER = CUSTOMER, TRANSPORTER = TRANSPORTER.
+export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' | 'TRANSPORTER' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -35,20 +39,33 @@ export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' }) {
   const next = params.get('next');
 
   const register = useMutation({
-    mutationFn: (body: { fullName: string; phone: string; password: string }) =>
-      unwrap(api.POST('/auth/register', { body: { ...body, role } })),
+    mutationFn: (body: { fullName: string; contact: string; password: string; businessName?: string }) => {
+      const isEmail = body.contact.includes('@');
+      return unwrap(
+        api.POST('/auth/register', {
+          body: {
+            fullName: body.fullName,
+            ...(isEmail ? { email: body.contact } : { phone: body.contact }),
+            password: body.password,
+            role,
+            ...(role === 'OWNER' ? { businessName: body.businessName } : {}),
+          },
+        }),
+      );
+    },
     onSuccess: (res) => {
-      setTokens(res);
-      queryClient.setQueryData(['me'], { user: res.user });
+      setTokens(res as { accessToken?: string; token?: string });
+      queryClient.setQueryData(['me'], null);
       void queryClient.invalidateQueries({ queryKey: ['me'] });
-      const verify = role === 'OWNER' ? ownerPaths.verify : '/verify';
-      navigate(next ? `${verify}?next=${encodeURIComponent(safeNext(next, '/'))}` : verify);
+      queryClient.fetchQuery({ ...meQuery(), staleTime: 0 }).then((me) => {
+        navigate(homeFor(me, next), { replace: true });
+      });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
-        setErrors({ phone: 'An account with this phone number already exists. Log in instead.' });
+        setErrors({ contact: 'An account with this email or phone number already exists. Log in instead.' });
       } else if (error instanceof ApiError && error.status === 422) {
-        setErrors(error.fieldErrors);
+        setErrors({ form: error.message });
       } else {
         setErrors({ form: 'We could not create your account. Check your internet connection and try again.' });
       }
@@ -59,24 +76,27 @@ export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const fullName = String(form.get('fullName') ?? '').trim();
-    const phone = toE164(String(form.get('phone') ?? ''));
+    const contact = String(form.get('contact') ?? '').trim();
     const password = String(form.get('password') ?? '');
+    const businessName = String(form.get('businessName') ?? '').trim();
     const next: Errors = {};
     if (fullName.length < 2) next.fullName = 'Enter your full name.';
-    if (!phone) next.phone = PHONE_ERROR;
+    if (role === 'OWNER' && businessName.length < 2) next.businessName = 'Enter your business name.';
+    if (!contact) next.contact = 'Enter your email address or phone number.';
     if (password.length < 8) next.password = 'Use at least 8 characters.';
     setErrors(next);
-    if (Object.keys(next).length === 0 && phone) register.mutate({ fullName, phone, password });
+    if (Object.keys(next).length === 0) register.mutate({ fullName, contact, password, businessName });
   }
 
   const logInHref = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
+  const c = copy[role];
 
   return (
     <OnboardingPage
       step={role === 'OWNER' ? 1 : undefined}
       back={role === 'OWNER' ? '/' : safeNext(next, '/farmer/search')}
-      title={copy[role].title}
-      intro={copy[role].intro}
+      title={c.title}
+      intro={c.intro}
       onSubmit={onSubmit}
       actions={
         <>
@@ -91,7 +111,10 @@ export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' }) {
           </Button>
           <p className="text-center text-13 text-muted-foreground">
             Already have an account?{' '}
-            <Link to={logInHref} className="inline-flex min-h-44 items-center font-semibold text-primary-strong underline underline-offset-4">
+            <Link
+              to={logInHref}
+              className="inline-flex min-h-44 items-center font-semibold text-primary-strong underline underline-offset-4"
+            >
               Log in
             </Link>
           </p>
@@ -110,21 +133,33 @@ export function SignUpPage({ role }: { role: 'OWNER' | 'FARMER' }) {
           />
           <FieldError errors={[errors.fullName ? { message: errors.fullName } : undefined]} />
         </Field>
-        <Field data-invalid={!!errors.phone || undefined}>
-          <FieldLabel htmlFor="signup-phone">Phone number</FieldLabel>
+        {role === 'OWNER' && (
+          <Field data-invalid={!!errors.businessName || undefined}>
+            <FieldLabel htmlFor="signup-business-name">Business name</FieldLabel>
+            <Input
+              id="signup-business-name"
+              name="businessName"
+              autoComplete="organization"
+              aria-invalid={!!errors.businessName || undefined}
+            />
+            <FieldError errors={[errors.businessName ? { message: errors.businessName } : undefined]} />
+          </Field>
+        )}
+        <Field data-invalid={!!errors.contact || undefined}>
+          <FieldLabel htmlFor="signup-contact">Email or phone number</FieldLabel>
           <Input
-            id="signup-phone"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            placeholder="0801 234 5678"
-            aria-invalid={!!errors.phone || undefined}
+            id="signup-contact"
+            name="contact"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            placeholder="e.g. user@example.com or 08012345678"
+            aria-invalid={!!errors.contact || undefined}
           />
-          {errors.phone ? (
-            <FieldError errors={[{ message: errors.phone }]} />
+          {errors.contact ? (
+            <FieldError errors={[{ message: errors.contact }]} />
           ) : (
-            <FieldDescription>We will text a code to this number.</FieldDescription>
+            <FieldDescription>At least one of email or phone number is required.</FieldDescription>
           )}
         </Field>
         <Field data-invalid={!!errors.password || undefined}>

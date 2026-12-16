@@ -21,6 +21,7 @@ import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } 
 import { Spinner } from '@/components/ui/spinner';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { clearTokens, getRefreshToken } from '@/lib/auth';
+import { clearPersistedMe } from '@/lib/backend';
 import { formatPhone } from '@/lib/phone';
 import type { User } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -35,7 +36,12 @@ export function initials(name: string) {
   return (first + last).toUpperCase();
 }
 
-const roleWord = { FARMER: 'Farmer', OWNER: 'Cold storage owner', ADMIN: 'Admin' } as const;
+const roleWord: Record<string, string> = {
+  FARMER: 'Farmer',
+  OWNER: 'Cold storage owner',
+  TRANSPORTER: 'Transporter',
+  ADMIN: 'Admin',
+};
 
 /** Top of the account page: initials, name, phone and role. */
 export function AccountHeader({ user }: { user: User }) {
@@ -50,7 +56,7 @@ export function AccountHeader({ user }: { user: User }) {
       <div className="flex min-w-0 flex-col gap-2">
         <p className="truncate text-20 font-semibold">{user.fullName}</p>
         <p className="text-13 text-muted-foreground">
-          {formatPhone(user.phone)} · {roleWord[user.role]}
+          {user.phone ? formatPhone(user.phone) : user.email ?? '—'} · {roleWord[user.role] ?? user.role}
         </p>
       </div>
     </div>
@@ -151,13 +157,14 @@ export function useLogOut() {
       const refreshToken = getRefreshToken();
       if (!refreshToken) return;
       try {
-        await api.POST('/auth/logout', { body: { refreshToken }, signal: AbortSignal.timeout(5000) });
+        await api.POST('/auth/logout', { body: { refreshToken } });
       } catch {
         // Offline or slow. Log out on this phone anyway.
       }
     },
     onSettled: async () => {
       clearTokens();
+      clearPersistedMe();
       await navigate('/', { replace: true });
       queryClient.clear();
       toast.success("You're logged out");

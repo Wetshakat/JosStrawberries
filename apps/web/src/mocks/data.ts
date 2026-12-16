@@ -207,7 +207,7 @@ export function priceTrip(unit: Unit, tripKm: number) {
 
 // ---------------------------------------------------------------- Bookings
 
-const farmerRef = (u: User) => ({ id: u.id, fullName: u.fullName, phone: u.phone });
+const farmerRef = (u: User) => ({ id: u.id, fullName: u.fullName, phone: u.phone! });
 const unitRef = (u: Unit) => ({ id: u.id, name: u.name, type: u.type, ownerName: u.ownerName });
 
 const paymentFor = (status: BookingStatus): Booking['payment'] => {

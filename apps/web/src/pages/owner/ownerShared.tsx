@@ -24,12 +24,7 @@ export function ownerUnitsQuery() {
   });
 }
 
-export function earningsQuery() {
-  return queryOptions({
-    queryKey: ['owner', 'earnings'],
-    queryFn: () => unwrap(api.GET('/owner/earnings')),
-  });
-}
+
 
 /** Booking groups on the owner's Bookings tab. */
 export const OWNER_GROUPS = {

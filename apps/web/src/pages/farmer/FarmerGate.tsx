@@ -34,11 +34,16 @@ export function FarmerGate() {
     );
   }
   if (me.data.user.role !== 'FARMER') {
+    const roleWord = me.data.user.role === 'OWNER'
+      ? 'a cold storage owner'
+      : me.data.user.role === 'TRANSPORTER'
+        ? 'a transporter'
+        : 'an admin';
     return (
       <main className="mx-auto flex max-w-[560px] flex-col items-start gap-10 p-17">
         <h1 className="text-20 font-semibold">Bookings are for farmer accounts</h1>
         <p className="text-16 text-muted-foreground">
-          You are logged in as {me.data.user.role === 'OWNER' ? 'a cold storage owner' : 'an admin'}.
+          You are logged in as {roleWord}.
         </p>
         <Button asChild>
           <Link to={homeFor(me.data)}>Go to my dashboard</Link>

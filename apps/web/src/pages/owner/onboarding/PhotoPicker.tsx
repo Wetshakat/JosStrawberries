@@ -1,49 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
-import { CircleAlertIcon, ImagePlusIcon, XIcon } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
-import { api, unwrap } from '@/lib/api';
+import { ImagePlusIcon, XIcon } from 'lucide-react';
 
 export interface Photo {
   key: string;
   preview: string;
-  url?: string;
-  state: 'uploading' | 'done' | 'failed';
+  state: 'local';
 }
 
 const MAX_PHOTOS = 6;
-const MAX_EDGE = 1600;
-
-/** Phones take large photos. Shrink them before upload, for weak networks. */
-async function shrink(file: File): Promise<Blob> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1 && file.size < 800_000) return file;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b ?? file), 'image/jpeg', 0.82));
-  } catch {
-    return file;
-  }
-}
-
-async function upload(blob: Blob) {
-  const res = await unwrap(
-    api.POST('/uploads', {
-      // The contract types the file as a string. The browser sends the real file.
-      body: { file: blob as unknown as string },
-      bodySerializer: (body) => {
-        const form = new FormData();
-        form.append('file', body.file as unknown as Blob, 'photo.jpg');
-        return form;
-      },
-    }),
-  );
-  return res.url;
-}
-
 /**
  * Dashed "Add photos" box (DD-026, taste: dashed border means "add here"),
  * then a grid of photos with remove buttons. Uploads start at once.
@@ -56,19 +20,15 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
   // Free the preview images when the form closes.
   useEffect(() => () => latest.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
 
-  async function add(files: FileList | null) {
+  function add(files: FileList | null) {
     if (!files) return;
     const room = MAX_PHOTOS - latest.current.length;
-    for (const file of Array.from(files).slice(0, room)) {
-      const key = crypto.randomUUID();
-      onChange((list) => [...list, { key, preview: URL.createObjectURL(file), state: 'uploading' }]);
-      try {
-        const url = await upload(await shrink(file));
-        onChange((list) => list.map((p) => (p.key === key ? { ...p, url, state: 'done' } : p)));
-      } catch {
-        onChange((list) => list.map((p) => (p.key === key ? { ...p, state: 'failed' } : p)));
-      }
-    }
+    const selected = Array.from(files).slice(0, room).map((file) => ({
+      key: crypto.randomUUID(),
+      preview: URL.createObjectURL(file),
+      state: 'local' as const,
+    }));
+    onChange((list) => [...list, ...selected]);
   }
 
   function remove(photo: Photo) {
@@ -85,12 +45,6 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
           {photos.map((p, i) => (
             <li key={p.key} className="relative overflow-hidden rounded-10 bg-surface">
               <img src={p.preview} alt={`Photo ${i + 1}`} className="aspect-square w-full object-cover" />
-              {p.state !== 'done' && (
-                <span className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-foreground/50 text-13 font-medium text-field">
-                  {p.state === 'uploading' ? <Spinner /> : <CircleAlertIcon aria-hidden="true" className="size-20" />}
-                  {p.state === 'uploading' ? 'Uploading' : 'Failed'}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => remove(p)}
@@ -105,6 +59,9 @@ export function PhotoPicker({ photos, onChange }: { photos: Photo[]; onChange: (
           ))}
         </ul>
       )}
+      <p className="text-13 text-muted-foreground">
+        Photos are previewed on this device. Uploading will be available when the backend supports it.
+      </p>
       {!full && (
         <label
           htmlFor={inputId}

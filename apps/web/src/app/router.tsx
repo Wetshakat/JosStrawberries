@@ -35,8 +35,9 @@ import { SignUpPage } from '../pages/auth/SignUpPage';
 import { VerifyPhonePage } from '../pages/auth/VerifyPhonePage';
 import { LogInPage } from '../pages/auth/LogInPage';
 import { AdminHome } from '../pages/admin/AdminHome';
+import { TransporterHome } from '../pages/transporter/TransporterHome';
 
-// One app, four areas. Add each area's screens as children of its route.
+// One app, five areas. Add each area's screens as children of its route.
 export const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
@@ -57,7 +58,7 @@ export const router = createBrowserRouter([
           { path: 'search/vehicles', element: <VehicleResultsPage /> },
           { path: 'units/:id', element: <UnitDetailsPage /> },
           { path: 'account', element: <FarmerAccountPage /> },
-          // Booking needs a farmer who is logged in.
+          // Booking screens need a logged-in customer.
           {
             element: <FarmerGate />,
             children: [
@@ -70,26 +71,28 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      // Mock mode only: stands in for the payment provider's checkout page.
+      // Mock-only demo checkout stand-in.
       ...(env.useMocks ? [{ path: '/demo-checkout', element: <DemoCheckoutPage /> }] : []),
-      // Accounts. Owners sign up into onboarding; farmers come back to where they were (?next=).
+      // Auth pages.
       { path: '/login', element: <LogInPage /> },
       { path: '/sign-up', element: <SignUpPage role="FARMER" /> },
       { path: '/verify', element: <VerifyPhonePage /> },
       { path: '/owner/sign-up', element: <SignUpPage role="OWNER" /> },
       { path: '/owner/verify', element: <VerifyPhonePage /> },
+      { path: '/transporter/sign-up', element: <SignUpPage role="TRANSPORTER" /> },
+      // Owner / merchant area.
       {
         path: '/owner',
         element: <OwnerGate />,
         children: [
-          // Onboarding (Figma "Owner onboarding"), full screen without the area header.
+          // Onboarding steps (skipped when backend merchant — OwnerGate marks all as done).
           { path: 'onboarding/what-you-have', element: <UnitTypesStep /> },
           { path: 'onboarding/business', element: <BusinessStep /> },
           { path: 'onboarding/payout', element: <PayoutStep /> },
           { path: 'onboarding/first-unit', element: <UnitFormPage mode="onboarding" /> },
           { path: 'units/new', element: <UnitFormPage mode="new" /> },
           { path: 'units/:id/in-review', element: <InReviewPage /> },
-          // The owner area after onboarding, with the floating tab bar.
+          // Owner dashboard with floating tab bar.
           {
             element: <OwnerLayout />,
             children: [
@@ -104,6 +107,13 @@ export const router = createBrowserRouter([
           },
         ],
       },
+      // Transporter area.
+      {
+        path: '/transporter',
+        element: <AreaLayout area="Transporter" />,
+        children: [{ index: true, element: <TransporterHome /> }],
+      },
+      // Admin area.
       {
         path: '/admin',
         element: <AreaLayout area="Admin" />,

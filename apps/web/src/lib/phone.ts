@@ -13,7 +13,8 @@ export function toE164(input: string): string | null {
 }
 
 /** "+2348012345678" → "0801 234 5678". Other numbers come back as they are. */
-export function formatPhone(e164: string) {
+export function formatPhone(e164?: string) {
+  if (!e164) return 'Not provided';
   if (!/^\+234\d{10}$/.test(e164)) return e164;
   const local = `0${e164.slice(4)}`;
   return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;

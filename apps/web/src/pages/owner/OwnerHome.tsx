@@ -5,7 +5,7 @@ import { RevealList } from '@/components/motion';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDay, formatKg, formatMoney, todayInLagos } from '@/lib/format';
+import { formatDay, formatKg, todayInLagos } from '@/lib/format';
 import { ownerPaths } from '@/lib/session';
 import { unitStatusLook } from '@/lib/status';
 import type { Booking } from '@/lib/types';
@@ -14,7 +14,7 @@ import { formatTime } from '../farmer/bookingShared';
 import { initials } from '@/components/account';
 import { useMe } from './onboarding/OnboardingPage';
 import { OwnerPage } from './OwnerLayout';
-import { bookingLoad, earningsQuery, ownerBookingsQuery, ownerUnitsQuery } from './ownerShared';
+import { bookingLoad, ownerBookingsQuery, ownerUnitsQuery } from './ownerShared';
 
 const longDay = new Intl.DateTimeFormat('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' });
 
@@ -44,7 +44,6 @@ function needsYou(list: Booking[], today: string) {
 export function OwnerHome() {
   const me = useMe();
   const bookings = useQuery(ownerBookingsQuery());
-  const earnings = useQuery(earningsQuery());
   const units = useQuery(ownerUnitsQuery());
   const produceTypes = useQuery(produceTypesQuery());
   const produceName = (id: string) => produceTypes.data?.data.find((p) => p.id === id)?.name;
@@ -74,19 +73,11 @@ export function OwnerHome() {
       >
         <span className="flex flex-col gap-2">
           <span className="text-13 text-muted-foreground">Held for you</span>
-          {earnings.data ? (
-            <span className="text-20 font-semibold">{formatMoney(earnings.data.held)}</span>
-          ) : (
-            <Skeleton className="h-28 w-3/4 rounded-6" />
-          )}
+          <span className="text-16 font-semibold">Not available yet</span>
         </span>
         <span className="flex flex-col gap-2">
           <span className="text-13 text-muted-foreground">Paid this month</span>
-          {earnings.data ? (
-            <span className="text-20 font-semibold">{formatMoney(earnings.data.thisMonth.paidOut)}</span>
-          ) : (
-            <Skeleton className="h-28 w-3/4 rounded-6" />
-          )}
+          <span className="text-16 font-semibold">Not available yet</span>
         </span>
         <span className="col-span-2 text-13 font-semibold text-primary-strong">See earnings</span>
       </Link>

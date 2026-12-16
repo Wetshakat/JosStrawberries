@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftIcon, CircleCheckIcon, CircleIcon, PhoneIcon } from 'lucide-react';
+import { ArrowLeftIcon, PhoneIcon } from 'lucide-react';
 import { EnterOnChange } from '@/components/motion';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -15,18 +15,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, unwrap } from '@/lib/api';
-import { formatDateTime, formatDay, formatDayRange, formatKg, formatMoney } from '@/lib/format';
-import { useStageMotion } from '@/lib/motion';
+import { formatDateTime, formatDayRange, formatKg, formatMoney } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { ownerPaths } from '@/lib/session';
 import { bookingStatusLook } from '@/lib/status';
-import type { Booking, TripStage } from '@/lib/types';
+import type { Booking } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { produceTypesQuery } from '../farmer/coldRoomSearch';
 import { DetailRow, formatTime, useNow } from '../farmer/bookingShared';
@@ -97,14 +95,16 @@ function Details({ booking: b }: { booking: Booking }) {
         <div className="flex items-center justify-between gap-10">
           <div className="flex flex-col">
             <p className="text-16 font-medium">{b.farmer.fullName}</p>
-            <p className="text-16 text-muted-foreground">{formatPhone(b.farmer.phone)}</p>
+            <p className="text-16 text-muted-foreground">{b.farmer.phone ? formatPhone(b.farmer.phone) : '—'}</p>
           </div>
+          {b.farmer.phone && (
           <Button asChild variant="outline">
             <a href={`tel:${b.farmer.phone}`}>
               <PhoneIcon aria-hidden="true" />
               Call
             </a>
           </Button>
+          )}
         </div>
       </Section>
 
@@ -224,13 +224,21 @@ function NextStep({ booking: b }: { booking: Booking }) {
         </Note>
       );
     case 'CONFIRMED':
-      return b.mobile ? <TripStages booking={b} /> : <CheckIn booking={b} />;
+      return (
+        <Note tone="info" title="Booking confirmed">
+          <p>Booking-code check-in is not available yet. Please coordinate collection with the farmer.</p>
+        </Note>
+      );
     case 'IN_PROGRESS':
-      return b.mobile ? <TripStages booking={b} /> : <CheckOut booking={b} />;
+      return (
+        <Note tone="info" title="Booking in progress">
+          <p>Check-out and trip-stage updates are not available yet in the current system.</p>
+        </Note>
+      );
     case 'COMPLETED':
       return (
         <Note tone="success" title={b.mobile ? 'Trip complete' : 'Produce collected'}>
-          <p>Your payout of {formatMoney(ownerPayout(b))} has started. See it in Earnings.</p>
+          <p>The booking is marked as completed. Payout records are not available yet.</p>
         </Note>
       );
     case 'CANCELLED':
@@ -341,162 +349,6 @@ function TripRequest({ booking: b }: { booking: Booking }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Note>
-  );
-}
-
-function CheckIn({ booking: b }: { booking: Booking }) {
-  // The check-in screen passes the code it looked up, so the owner only taps once.
-  const location = useLocation();
-  const [code, setCode] = useState((location.state as { code?: string } | null)?.code ?? '');
-  const [codeError, setCodeError] = useState('');
-  const checkIn = useBookingAction((c: string) =>
-    unwrap(api.POST('/owner/bookings/{id}/check-in', { params: { path: { id: b.id } }, body: { code: c } })),
-  );
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) return setCodeError('Enter the booking code, like SG-7K2P9.');
-    checkIn.mutate(code.trim().toUpperCase(), {
-      onError: (error) => {
-        if (error instanceof ApiError && error.fieldErrors.code) setCodeError(error.fieldErrors.code);
-      },
-    });
-  };
-
-  return (
-    <Note tone="info" title="Check in when the produce arrives">
-      <p>
-        {b.stationary ? `Booked from ${formatDay(b.stationary.startDate)}. ` : ''}Ask the farmer for the code from their SMS.
-      </p>
-      <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-10">
-        <Field data-invalid={!!codeError || undefined}>
-          <FieldLabel htmlFor="checkin-code">Booking code</FieldLabel>
-          <Input
-            id="checkin-code"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value.toUpperCase());
-              setCodeError('');
-            }}
-            placeholder="SG-7K2P9"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            aria-invalid={!!codeError || undefined}
-            className="bg-field"
-          />
-          <FieldError errors={[codeError ? { message: codeError } : undefined]} />
-        </Field>
-        {checkIn.isError && !codeError && (
-          <p role="alert" className="text-danger-strong">
-            {actionError(checkIn.error)}
-          </p>
-        )}
-        <Button type="submit" size="lg" disabled={checkIn.isPending}>
-          {checkIn.isPending && <Spinner aria-hidden="true" />}
-          Check in {formatKg(b.quantityKg)}
-        </Button>
-      </form>
-    </Note>
-  );
-}
-
-function CheckOut({ booking: b }: { booking: Booking }) {
-  const [open, setOpen] = useState(false);
-  const checkOut = useBookingAction(() =>
-    unwrap(api.POST('/owner/bookings/{id}/check-out', { params: { path: { id: b.id } } })),
-  );
-  return (
-    <Note tone="info" title="In storage">
-      <p>
-        {b.stationary?.checkedInAt ? `Checked in ${formatDateTime(b.stationary.checkedInAt)}. ` : ''}
-        {b.stationary ? `Due out ${formatDay(b.stationary.endDate)}.` : ''}
-      </p>
-      <Button size="lg" className="mt-6" onClick={() => setOpen(true)}>
-        Check out
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Check out this booking?</DialogTitle>
-            <DialogDescription>
-              Do this when {b.farmer.fullName} collects the produce. The booking completes and your payout of{' '}
-              {formatMoney(ownerPayout(b))} starts.
-            </DialogDescription>
-          </DialogHeader>
-          {checkOut.isError && (
-            <p role="alert" className="text-13 text-danger-strong">
-              {actionError(checkOut.error)}
-            </p>
-          )}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="secondary">Not yet</Button>
-            </DialogClose>
-            <Button disabled={checkOut.isPending} onClick={() => checkOut.mutate(undefined, { onSuccess: () => setOpen(false) })}>
-              {checkOut.isPending && <Spinner aria-hidden="true" />}
-              Check out
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Note>
-  );
-}
-
-const STAGES: { stage: TripStage; name: string; action: string }[] = [
-  { stage: 'EN_ROUTE_TO_PICKUP', name: 'On the way to pickup', action: 'Mark as on the way to pickup' },
-  { stage: 'PICKED_UP', name: 'Picked up', action: 'Mark as picked up' },
-  { stage: 'IN_TRANSIT', name: 'On the road to drop-off', action: 'Mark as on the road' },
-  { stage: 'DELIVERED', name: 'Delivered', action: 'Mark as delivered' },
-];
-
-function TripStages({ booking: b }: { booking: Booking }) {
-  const current = STAGES.findIndex((s) => s.stage === b.mobile?.stage);
-  const next = STAGES[current + 1];
-  const stages = useStageMotion(current);
-  const move = useBookingAction((stage: TripStage) =>
-    unwrap(api.POST('/owner/bookings/{id}/trip-stage', { params: { path: { id: b.id } }, body: { stage } })),
-  );
-  return (
-    <Note tone="info" title="Trip">
-      <ol ref={stages} className="flex flex-col gap-6" aria-label="Trip stages">
-        {STAGES.map((s, i) => {
-          const done = i <= current;
-          return (
-            <li key={s.stage} className={cn('flex items-center gap-10', !done && 'text-muted-foreground')}>
-              {done ? (
-                <CircleCheckIcon aria-hidden="true" data-stage={i} className="size-20 shrink-0 text-primary-strong" />
-              ) : (
-                <CircleIcon aria-hidden="true" className="size-20 shrink-0" />
-              )}
-              <span className={done ? 'font-medium' : ''}>
-                {s.name}
-                <span className="sr-only">{done ? ', done' : ', not yet'}</span>
-              </span>
-              {i === current && b.mobile?.stageUpdatedAt && (
-                <span className="ml-auto text-13 text-muted-foreground">{formatTime(b.mobile.stageUpdatedAt)}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {move.isError && (
-        <p role="alert" className="text-danger-strong">
-          {actionError(move.error)}
-        </p>
-      )}
-      {next ? (
-        <Button size="lg" className="mt-6" disabled={move.isPending} onClick={() => move.mutate(next.stage)}>
-          {move.isPending && <Spinner aria-hidden="true" />}
-          {next.action}
-        </Button>
-      ) : (
-        <p className="mt-6">
-          Waiting for {b.farmer.fullName} to confirm. If they do not, we confirm it 24 hours after delivery.
-        </p>
-      )}
     </Note>
   );
 }

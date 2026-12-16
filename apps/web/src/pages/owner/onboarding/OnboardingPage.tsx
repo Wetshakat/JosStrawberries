@@ -128,12 +128,16 @@ export function OwnerGate() {
     );
   }
   if (me.data.user.role !== 'OWNER') {
+    const role = me.data.user.role;
+    const destination = role === 'ADMIN' ? '/admin' : role === 'TRANSPORTER' ? '/transporter' : '/farmer/search';
     return (
       <main className="mx-auto flex max-w-[560px] flex-col items-start gap-10 p-17">
-        <h1 className="text-20 font-semibold">This part is for cold storage owners</h1>
-        <p className="text-16 text-muted-foreground">You are logged in with a farmer account.</p>
+        <h1 className="text-20 font-semibold">This area is for cold storage owners</h1>
+        <p className="text-16 text-muted-foreground">
+          You are logged in as {role === 'FARMER' ? 'a farmer' : role === 'TRANSPORTER' ? 'a transporter' : 'an admin'}.
+        </p>
         <Button asChild>
-          <Link to="/farmer/search">Find cold storage</Link>
+          <Link to={destination}>Go to my dashboard</Link>
         </Button>
       </main>
     );

@@ -1,16 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleCheckIcon, CircleIcon, PackageIcon, SnowflakeIcon, TruckIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
-import { api, ApiError, unwrap } from '@/lib/api';
 import { ownerPaths } from '@/lib/session';
-import type { OwnerProfileInput, OwnerUnitTypes } from '@/lib/types';
+import type { OwnerUnitTypes } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { LocationFields, locationErrors, locationFrom, toLocation } from './LocationFields';
 import { OnboardingPage, useMe } from './OnboardingPage';
 
 // The choice from step 2 waits here until the business details are saved with it.
@@ -100,95 +94,7 @@ export function UnitTypesStep() {
   );
 }
 
-// Figma "Owner / 4 Business details" (step 3 of 4).
+// Business profile updates are not supported by the current backend.
 export function BusinessStep() {
-  const me = useMe();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const profile = me.ownerProfile;
-  const unitTypes = savedUnitTypes() ?? profile?.unitTypes;
-  const [businessName, setBusinessName] = useState(profile?.businessName ?? '');
-  const [location, setLocation] = useState(() => locationFrom(profile?.location));
-  const [errors, setErrors] = useState<{ businessName?: string; address?: string; lga?: string; form?: string }>({});
-
-  const save = useMutation({
-    mutationFn: (body: OwnerProfileInput) =>
-      unwrap(api.PUT('/owner/profile', { body })),
-    onSuccess: async () => {
-      sessionStorage.removeItem(UNIT_TYPES_KEY);
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
-      navigate(ownerPaths.payout);
-    },
-    onError: (error) =>
-      setErrors(
-        error instanceof ApiError && error.status === 422
-          ? error.fieldErrors
-          : { form: 'We could not save your details. Check your internet connection and try again.' },
-      ),
-  });
-
-  if (!unitTypes) return <Navigate to={ownerPaths.unitTypes} replace />;
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next = {
-      businessName: businessName.trim().length < 2 ? 'Enter your business name.' : undefined,
-      ...locationErrors(location),
-    };
-    setErrors(next);
-    const loc = toLocation(location);
-    if (Object.values(next).some(Boolean) || !loc || !unitTypes) return;
-    save.mutate({ businessName: businessName.trim(), unitTypes, location: loc });
-  }
-
-  return (
-    <OnboardingPage
-      step={3}
-      back={ownerPaths.unitTypes}
-      title="Tell us about your business"
-      intro="Farmers see your business name on every unit you list."
-      onSubmit={onSubmit}
-      actions={
-        <>
-          {errors.form && (
-            <p role="alert" className="text-13 text-danger-strong">
-              {errors.form}
-            </p>
-          )}
-          <Button type="submit" size="lg" disabled={save.isPending}>
-            {save.isPending && <Spinner />}
-            {save.isPending ? 'Saving…' : 'Continue'}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-17">
-        <Field data-invalid={!!errors.businessName || undefined}>
-          <FieldLabel htmlFor="business-name">Business name</FieldLabel>
-          <Input
-            id="business-name"
-            autoComplete="organization"
-            placeholder="Plateau Cold Hub"
-            value={businessName}
-            onChange={(e) => {
-              setBusinessName(e.target.value);
-              setErrors((x) => ({ ...x, businessName: undefined }));
-            }}
-            aria-invalid={!!errors.businessName || undefined}
-          />
-          <FieldError errors={[errors.businessName ? { message: errors.businessName } : undefined]} />
-        </Field>
-        <LocationFields
-          idPrefix="business"
-          label="Business address"
-          value={location}
-          onChange={(v) => {
-            setLocation(v);
-            setErrors((x) => ({ ...x, address: undefined, lga: undefined }));
-          }}
-          errors={errors}
-        />
-      </div>
-    </OnboardingPage>
-  );
+  return <Navigate to={ownerPaths.home} replace />;
 }

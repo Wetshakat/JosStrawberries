@@ -1,15 +1,51 @@
 import { queryOptions } from '@tanstack/react-query';
-import { api, ApiError, unwrap } from './api';
+import { ApiError } from './api';
+import { readPersistedMe, clearPersistedMe } from './backend';
+import { clearTokens, getAccessToken } from './auth';
 import type { MeResponse } from './types';
 
-/** The logged-in user. A 401 means nobody is logged in. */
+/**
+ * The logged-in user.
+ * We reconstruct the /me response from the token + the user object persisted
+ * at login/register time (the backend has no /me endpoint).
+ * A 401 means nobody is logged in.
+ */
 export function meQuery() {
   return queryOptions({
     queryKey: ['me'],
-    queryFn: () => unwrap(api.GET('/me')),
+    queryFn: () => fetchMe(),
     retry: false,
     staleTime: 30_000,
   });
+}
+
+async function fetchMe(): Promise<MeResponse> {
+  const token = getAccessToken();
+  const user = readPersistedMe();
+
+  if (!token || !user) {
+    throw new ApiError(401, { statusCode: 401, error: 'UNAUTHORIZED', message: 'Not authenticated' });
+  }
+
+  // Build the MeResponse shape the screens expect.
+  const me: MeResponse = {
+    user: user as MeResponse['user'],
+    // Owners (MERCHANT) get minimal onboarding state.
+    // All users are treated as having completed phone verification because
+    // the backend issues a token immediately without OTP.
+    ...(user.role === 'OWNER'
+      ? {
+          onboarding: {
+            phoneVerified: false,
+            profileDone: true,   // Skip onboarding steps — go straight to dashboard
+            payoutDone: true,
+            firstUnitDone: true,
+          },
+        }
+      : {}),
+  };
+
+  return me;
 }
 
 export const isLoggedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
@@ -40,20 +76,30 @@ export const ownerPaths = {
 /** Where an owner should go next, from their onboarding progress. */
 export function ownerNextPath(me: MeResponse) {
   const o = me.onboarding;
-  if (!me.user.phoneVerified) return ownerPaths.verify;
-  if (!o?.profileDone) return ownerPaths.unitTypes;
+  // Backend merchants skip onboarding; go straight to the owner home.
+  if (!o || (o.profileDone && o.payoutDone && o.firstUnitDone)) return ownerPaths.home;
+  if (!o.profileDone) return ownerPaths.unitTypes;
   if (!o.payoutDone) return ownerPaths.payout;
   if (!o.firstUnitDone) return ownerPaths.firstUnit;
   return ownerPaths.home;
 }
 
-/** Where to go right after log-in or after confirming the phone. */
+/** Where to go right after log-in or register. */
 export function homeFor(me: MeResponse, next?: string | null) {
   if (me.user.role === 'OWNER') {
-    // Finish onboarding first. After that, go back to the owner page they asked for.
     const step = ownerNextPath(me);
-    return step === ownerPaths.home ? safeNext(next?.startsWith('/owner') ? next : null, step) : step;
+    return step === ownerPaths.home
+      ? safeNext(next?.startsWith('/owner') ? next : null, step)
+      : step;
   }
   if (me.user.role === 'ADMIN') return '/admin';
+  if (me.user.role === 'TRANSPORTER') return '/transporter';
+  // FARMER
   return safeNext(next, '/farmer/search');
+}
+
+/** Sign out: clear all stored credentials. */
+export function clearSession() {
+  clearTokens();
+  clearPersistedMe();
 }

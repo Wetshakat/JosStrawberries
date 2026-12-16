@@ -1,16 +1,14 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { PlusIcon, SnowflakeIcon, ThermometerIcon, TruckIcon } from 'lucide-react';
+import { PlusIcon, SnowflakeIcon, TruckIcon } from 'lucide-react';
 import { RevealList } from '@/components/motion';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, unwrap } from '@/lib/api';
 import { formatKg, formatMoney } from '@/lib/format';
 import { ownerPaths } from '@/lib/session';
 import { unitStatusLook } from '@/lib/status';
 import type { Unit } from '@/lib/types';
-import { useNow } from '../farmer/bookingShared';
 import { OwnerPage } from './OwnerLayout';
 import { ownerUnitsQuery } from './ownerShared';
 
@@ -86,28 +84,7 @@ function UnitCard({ unit: u }: { unit: Unit }) {
           <p className="text-13">{price}</p>
         </div>
       </div>
-      {u.deviceId && u.status === 'ACTIVE' && <Temperature unitId={u.id} />}
+      {u.deviceId && u.status === 'ACTIVE' && <p className="border-t border-border pt-10 text-13 text-muted-foreground">Live sensor readings are not available yet.</p>}
     </div>
-  );
-}
-
-function Temperature({ unitId }: { unitId: string }) {
-  const now = useNow();
-  const latest = useQuery({
-    queryKey: ['reading', unitId],
-    queryFn: () => unwrap(api.GET('/units/{id}/readings/latest', { params: { path: { id: unitId } } })),
-    refetchInterval: 60_000,
-  });
-  const reading = latest.data?.reading;
-  if (!reading) return null;
-  const minutes = Math.max(0, Math.round((now - Date.parse(reading.recordedAt)) / 60_000));
-  return (
-    <p className="flex items-center gap-6 border-t border-border pt-10 text-13">
-      <ThermometerIcon aria-hidden="true" className="size-16 shrink-0 text-brand-500" />
-      <span className="font-semibold">{reading.temperatureC.toFixed(1)} °C</span>
-      <span className="text-muted-foreground">
-        · {reading.humidityPct}% humidity · {latest.data?.online === false ? 'sensor offline' : minutes < 1 ? 'just now' : `${minutes} min ago`}
-      </span>
-    </p>
   );
 }
