@@ -32,6 +32,7 @@ import { PayoutStep } from '../pages/owner/onboarding/PayoutStep';
 import { UnitFormPage } from '../pages/owner/onboarding/UnitFormPage';
 import { InReviewPage } from '../pages/owner/onboarding/InReviewPage';
 import { SignUpPage } from '../pages/auth/SignUpPage';
+import { RegistrationChoicePage } from '../pages/auth/RegistrationChoicePage';
 import { VerifyPhonePage } from '../pages/auth/VerifyPhonePage';
 import { LogInPage } from '../pages/auth/LogInPage';
 import { AdminHome } from '../pages/admin/AdminHome';
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
       ...(env.useMocks ? [{ path: '/demo-checkout', element: <DemoCheckoutPage /> }] : []),
       // Auth pages.
       { path: '/login', element: <LogInPage /> },
+      { path: '/register', element: <RegistrationChoicePage /> },
       { path: '/sign-up', element: <SignUpPage role="FARMER" /> },
       { path: '/verify', element: <VerifyPhonePage /> },
       { path: '/owner/sign-up', element: <SignUpPage role="OWNER" /> },

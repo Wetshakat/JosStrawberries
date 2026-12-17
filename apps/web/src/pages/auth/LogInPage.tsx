@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { setTokens } from '@/lib/auth';
-import { homeFor, meQuery, ownerPaths, safeNext } from '@/lib/session';
+import { homeFor, meQuery, safeNext } from '@/lib/session';
 import { OnboardingPage, PasswordInput } from '../owner/onboarding/OnboardingPage';
 
 type Errors = Partial<Record<'identifier' | 'password' | 'form', string>>;
@@ -78,16 +78,16 @@ export function LogInPage() {
             <p>
               New here?{' '}
               <Link
-                to={withNext('/sign-up')}
+                to={withNext('/register')}
                 className="inline-flex min-h-44 items-center font-semibold text-primary-strong underline underline-offset-4"
               >
                 Create an account
               </Link>
             </p>
             <p>
-              Own a cold room or vehicle?{' '}
+              Own a cold room or refrigerated vehicle?{' '}
               <Link
-                to={ownerPaths.signUp}
+                to={withNext('/register')}
                 className="inline-flex min-h-44 items-center font-semibold text-primary-strong underline underline-offset-4"
               >
                 List it

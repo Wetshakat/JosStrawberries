@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { MenuIcon } from 'lucide-react';
+import { ArrowRightIcon, MenuIcon } from 'lucide-react';
 import { LogOutDialog } from '@/components/account';
 import { Wordmark } from '@/components/Wordmark';
 import { Button } from '@/components/ui/button';
@@ -13,67 +13,78 @@ import type { MeResponse } from '@/lib/types';
 const HOW_IT_WORKS = 'how-it-works';
 
 const paths = {
-  ownerSignUp: '/owner/sign-up',
   logIn: '/login',
-  signUp: '/sign-up',
+  signUp: '/register',
   farmerBookings: '/farmer/bookings',
   farmerAccount: '/farmer/account',
 };
 
-/** The button that takes a logged-in person back into the app. */
 function homeLink(me: MeResponse) {
   switch (me.user.role) {
     case 'FARMER':
       return { label: 'Your bookings', to: paths.farmerBookings, account: paths.farmerAccount };
     case 'OWNER':
       return { label: 'Your business', to: homeFor(me), account: ownerPaths.account };
+    case 'TRANSPORTER':
+      return { label: 'Your transport jobs', to: '/transporter', account: null };
     default:
       return { label: 'Admin', to: '/admin', account: null };
   }
 }
 
-/**
- * Landing page header. Wide screens show the links inline. Phones keep the
- * main button (Log in, or the way back into the app) and put the rest in a
- * menu that opens from the right.
- */
 export function LandingHeader() {
-  // Ask who is logged in only when this phone holds a session. Visitors cause no request.
   const me = useQuery({ ...meQuery(), enabled: !!getRefreshToken() });
   const home = me.data ? homeLink(me.data) : null;
 
   return (
-    <header>
-      <div className="mx-auto flex h-72 w-full max-w-[1208px] items-center justify-between gap-17 px-17 lg:px-44">
-        <Link to="/" aria-label="Jos Strawberries and Grains, home" className="inline-flex min-h-44 items-center">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 shadow-sm backdrop-blur-xl">
+      <div className="mx-auto flex h-76 w-full max-w-[1280px] items-center gap-20 px-17 lg:px-44">
+        <Link
+          to="/"
+          aria-label="Jos Strawberries and Grains, home"
+          className="inline-flex min-h-44 shrink-0 items-center"
+        >
           <Wordmark />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-6">
+
+        <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-6 lg:flex">
           <a
             href={`#${HOW_IT_WORKS}`}
-            className="hidden min-h-44 items-center px-10 text-13 font-medium hover:text-primary-strong lg:inline-flex"
+            className="rounded-full px-17 py-11 text-13 font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-primary-strong"
           >
             How it works
           </a>
-          {!home && (
-            <Link
-              to={paths.ownerSignUp}
-              className="hidden min-h-44 items-center px-10 text-13 font-medium hover:text-primary-strong lg:inline-flex"
-            >
-              List your unit
-            </Link>
-          )}
+          <Link
+            to={paths.signUp}
+            className="rounded-full px-17 py-11 text-13 font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-primary-strong"
+          >
+            For service providers
+          </Link>
+        </nav>
+
+        <div className="ml-auto flex shrink-0 items-center gap-8">
           {home ? (
-            <Button asChild size="sm" className="h-44 lg:h-32">
-              <Link to={home.to}>{home.label}</Link>
+            <Button asChild size="sm" className="h-44 rounded-full px-18 lg:h-42">
+              <Link to={home.to}>
+                {home.label}
+                <ArrowRightIcon className="ml-7 size-15" aria-hidden="true" />
+              </Link>
             </Button>
           ) : (
-            <Button asChild variant="outline" size="sm" className="h-44 lg:h-32">
-              <Link to={paths.logIn}>Log in</Link>
-            </Button>
+            <>
+              <Button asChild variant="ghost" size="sm" className="hidden h-42 rounded-full px-17 lg:inline-flex">
+                <Link to={paths.logIn}>Log in</Link>
+              </Button>
+              <Button asChild size="sm" className="hidden h-42 rounded-full px-20 shadow-sm lg:inline-flex">
+                <Link to={paths.signUp}>
+                  Get started
+                  <ArrowRightIcon className="ml-7 size-15" aria-hidden="true" />
+                </Link>
+              </Button>
+            </>
           )}
           <PhoneMenu me={me.data} />
-        </nav>
+        </div>
       </div>
     </header>
   );
@@ -81,7 +92,6 @@ export function LandingHeader() {
 
 function PhoneMenu({ me }: { me?: MeResponse }) {
   const [open, setOpen] = useState(false);
-  // Set when "How it works" closes the menu, so the page scrolls after the sheet lets go of it.
   const scrollAfterClose = useRef(false);
   const home = me ? homeLink(me) : null;
 
@@ -91,15 +101,22 @@ function PhoneMenu({ me }: { me?: MeResponse }) {
     setOpen(false);
   }
 
-  const linkClass = 'flex min-h-60 items-center text-20 font-semibold hover:text-primary-strong';
+  const linkClass =
+    'flex min-h-60 items-center text-18 font-semibold transition-colors hover:text-primary-strong';
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Menu" className="lg:hidden">
-          <MenuIcon />
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Open menu"
+          className="size-42 rounded-full lg:hidden"
+        >
+          <MenuIcon className="size-19" />
         </Button>
       </SheetTrigger>
+
       <SheetContent
         side="right"
         className="lg:hidden"
@@ -112,8 +129,9 @@ function PhoneMenu({ me }: { me?: MeResponse }) {
         }}
       >
         <SheetHeader className="h-72 justify-center pt-0">
-          <SheetTitle>Menu</SheetTitle>
+          <SheetTitle>Explore Jos Strawberries</SheetTitle>
         </SheetHeader>
+
         <SheetBody>
           <nav aria-label="Menu">
             <ul className="flex flex-col divide-y divide-border">
@@ -131,14 +149,15 @@ function PhoneMenu({ me }: { me?: MeResponse }) {
               )}
               {!home && (
                 <li>
-                  <Link to={paths.ownerSignUp} onClick={() => setOpen(false)} className={linkClass}>
-                    List your unit
+                  <Link to={paths.signUp} onClick={() => setOpen(false)} className={linkClass}>
+                    Create an account
                   </Link>
                 </li>
               )}
             </ul>
           </nav>
         </SheetBody>
+
         <SheetFooter className="pb-[max(17px,env(safe-area-inset-bottom))]">
           {home ? (
             <>
@@ -157,7 +176,7 @@ function PhoneMenu({ me }: { me?: MeResponse }) {
             <>
               <Button asChild size="lg">
                 <Link to={paths.signUp} onClick={() => setOpen(false)}>
-                  Create an account
+                  Get started
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">

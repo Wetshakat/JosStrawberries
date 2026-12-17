@@ -1,7 +1,7 @@
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
+import { ArrowLeftIcon, EyeIcon, EyeOffIcon, HouseIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -63,17 +63,25 @@ export function OnboardingPage({
 function StepHeader({ step, back }: { step?: number; back: string }) {
   return (
     <header className="flex flex-col gap-10">
-      <div className="flex items-center gap-10">
-        <Button asChild variant="secondary" size="icon" className="rounded-full">
-          <Link to={back} aria-label="Back">
-            <ArrowLeftIcon aria-hidden="true" />
+      <div className="flex items-center justify-between gap-10">
+        <div className="flex items-center gap-10">
+          <Button asChild variant="secondary" size="icon" className="rounded-full">
+            <Link to={back} aria-label="Back">
+              <ArrowLeftIcon aria-hidden="true" />
+            </Link>
+          </Button>
+          {step && (
+            <p className="text-13 font-medium text-muted-foreground">
+              Step {step} of {ONBOARDING_STEPS}
+            </p>
+          )}
+        </div>
+        <Button asChild variant="ghost" size="sm" className="h-44">
+          <Link to="/">
+            <HouseIcon aria-hidden="true" />
+            Home
           </Link>
         </Button>
-        {step && (
-          <p className="text-13 font-medium text-muted-foreground">
-            Step {step} of {ONBOARDING_STEPS}
-          </p>
-        )}
       </div>
       {step && <Progress value={(step / ONBOARDING_STEPS) * 100} aria-label={`Step ${step} of ${ONBOARDING_STEPS}`} />}
     </header>

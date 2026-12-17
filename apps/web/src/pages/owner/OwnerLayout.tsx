@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, useNavigate } from 'react-router';
+import { Link, Navigate, Outlet, useNavigate } from 'react-router';
 import { ClipboardListIcon, HouseIcon, TicketCheckIcon, WalletIcon, WarehouseIcon } from 'lucide-react';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { ownerNextPath, ownerPaths } from '@/lib/session';
@@ -17,10 +17,19 @@ export function OwnerLayout() {
   if (next !== ownerPaths.home) return <Navigate to={next} replace />;
   return (
     <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex w-full max-w-[560px] justify-end px-17 pt-10">
+        <Link
+          to="/"
+          className="inline-flex min-h-44 items-center gap-8 rounded-10 px-12 text-14 font-semibold text-primary-strong hover:bg-surface"
+        >
+          <HouseIcon size={18} aria-hidden="true" />
+          Home
+        </Link>
+      </header>
       <Outlet />
       <FloatingTabBar
         items={[
-          { to: ownerPaths.home, label: 'Home', icon: HouseIcon, end: true },
+          { to: ownerPaths.home, label: 'Dashboard', icon: HouseIcon, end: true },
           { to: ownerPaths.bookings, label: 'Bookings', icon: ClipboardListIcon },
           { to: ownerPaths.units, label: 'Units', icon: WarehouseIcon },
           { to: ownerPaths.earnings, label: 'Earnings', icon: WalletIcon },

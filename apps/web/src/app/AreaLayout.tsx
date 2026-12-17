@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router';
+import { HouseIcon } from 'lucide-react';
 import { LogOutDialog } from '@/components/account';
 import { Button } from '@/components/ui/button';
 
@@ -12,6 +13,12 @@ export function AreaLayout({ area }: { area: string }) {
         </Link>
         <div className="flex items-center gap-10">
           <span className="text-13 text-muted-foreground">{area}</span>
+          <Button asChild variant="outline" size="sm" className="h-44">
+            <Link to="/">
+              <HouseIcon aria-hidden="true" />
+              Home
+            </Link>
+          </Button>
           <LogOutDialog>
             <Button variant="ghost" size="sm" className="h-44">
               Log out

@@ -4,11 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRightIcon,
   CircleCheckIcon,
-  ScaleIcon,
   SearchIcon,
-  ShieldCheckIcon,
+  ScaleIcon,
   SnowflakeIcon,
-  ThermometerIcon,
   TruckIcon,
 } from 'lucide-react';
 import { api, unwrap } from '@/lib/api';
@@ -17,9 +15,8 @@ import { cn } from '@/lib/utils';
 import { findPlace, PLACES } from '@/lib/places';
 import { Wordmark } from '@/components/Wordmark';
 import { LandingHeader } from './LandingHeader';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -59,9 +56,7 @@ export function LandingPage() {
         <Problem />
         <TwoKinds />
         <HowItWorks />
-        <ExampleResult />
         <OwnerBand />
-        <Waitlist />
       </main>
       <Footer />
     </>
@@ -119,7 +114,7 @@ function Hero() {
         <div className="flex flex-col gap-27">
           <div className="flex flex-col gap-17">
             <h1 id="hero-title" data-reveal="load" className="text-42 font-bold lg:text-53">
-              Keep your harvest fresh until it sells
+              Better storage. Smarter movement. Less post-harvest loss.
             </h1>
             <p data-reveal="load" className="text-16 text-muted-foreground lg:text-20">
               Book a cold room near your farm, or a refrigerated vehicle to carry your produce to market. See the full
@@ -231,27 +226,25 @@ function SearchCard() {
 }
 
 const trust = [
-  { icon: ShieldCheckIcon, title: 'Safe payment', body: 'We hold your money until the job is done.' },
-  { icon: ThermometerIcon, title: 'Live temperature', body: 'Sensors in each unit send readings you can check any time.' },
-  { icon: ScaleIcon, title: 'Clear prices', body: 'See the total price before you book. No surprises.' },
+  { icon: SnowflakeIcon, title: 'Find storage', body: 'Explore cold-room options for your harvested produce.' },
+  { icon: ScaleIcon, title: 'Compare options', body: 'Review available details before choosing a service.' },
+  { icon: TruckIcon, title: 'Move your harvest', body: 'Find refrigerated transport for produce on the move.' },
 ];
 
 function TrustRow() {
   return (
-    <Container className="pb-72">
-      <ul data-reveal-children className="grid gap-27 lg:grid-cols-3">
+    <Container>
+      <div className="grid gap-24 py-32 sm:grid-cols-3 lg:gap-40 lg:py-48">
         {trust.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="flex gap-17">
-            <span className="flex size-44 shrink-0 items-center justify-center rounded-full bg-primary-soft">
-              <Icon aria-hidden="true" className="size-20 text-brand-500" />
-            </span>
-            <div>
-              <p className="text-16 font-semibold">{title}</p>
-              <p className="text-13 text-muted-foreground">{body}</p>
+          <div key={title} className="flex items-start gap-12">
+            <Icon aria-hidden="true" className="mt-2 size-22 shrink-0 text-primary" />
+            <div className="flex flex-col gap-4">
+              <p className="font-semibold">{title}</p>
+              <p className="text-14 text-muted-foreground">{body}</p>
             </div>
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
     </Container>
   );
 }
@@ -263,14 +256,16 @@ function Problem() {
     <section aria-labelledby="problem-title" className="bg-surface">
       <Container data-reveal-children className="grid gap-17 py-72 lg:grid-cols-2 lg:gap-72 lg:py-116">
         <SectionTitle id="problem-title" className="lg:text-33">
-          Fresh produce doesn’t wait
+          Your harvest deserves a better journey
         </SectionTitle>
         <div className="flex flex-col gap-17 text-16 lg:text-20">
           <p className="text-muted-foreground">
-            Tomatoes, strawberries and leafy greens can spoil within days of harvest. Cold rooms and refrigerated
-            vehicles exist, but they are hard to find, and their prices are rarely clear.
+            Finding suitable cold storage and refrigerated transport can take time, especially when options and prices
+            are difficult to compare.
           </p>
-          <p className="font-semibold">We bring them together in one place, with the price up front.</p>
+          <p className="font-semibold">
+            Jos Strawberries brings storage providers, transporters and farmers into one connected platform.
+          </p>
         </div>
       </Container>
     </section>
@@ -334,16 +329,16 @@ function TwoKinds() {
 
 const steps = {
   farmer: [
-    { title: 'Search', body: 'Tell us where your produce is, what it is, and how much you have.' },
-    { title: 'Compare', body: 'See the distance, free space and total price of each unit.' },
-    { title: 'Book and pay', body: 'Pay online. We hold your money until the job is done.' },
-    { title: 'Track', body: 'Check the temperature of your produce and get SMS updates.' },
+    { title: 'Search', body: 'Choose cold storage or refrigerated transport for your produce.' },
+    { title: 'Compare', body: 'Review available services, capacity and listed prices.' },
+    { title: 'Request a booking', body: 'Choose an option and submit your booking request.' },
+    { title: 'Manage your booking', body: 'Keep track of your booking through your account.' },
   ],
   owner: [
-    { title: 'Sign up', body: 'Tell us if you have cold rooms, vehicles, or both.' },
-    { title: 'List your units', body: 'Add the capacity, prices and produce you accept.' },
-    { title: 'Accept bookings', body: 'Take bookings online, or book for farmers who walk in.' },
-    { title: 'Get paid', body: 'We pay you when each job is done, minus our commission.' },
+    { title: 'Create an account', body: 'Register your cold-room business on the platform.' },
+    { title: 'Add your services', body: 'List your facilities, capacity and prices.' },
+    { title: 'Manage requests', body: 'Review and respond to customer booking requests.' },
+    { title: 'Keep listings updated', body: 'Maintain accurate service details and availability.' },
   ],
 };
 
@@ -409,51 +404,13 @@ function Steps({ items }: { items: { title: string; body: string }[] }) {
   );
 }
 
-// ---------------------------------------------------------------- Example result
-
-function ExampleResult() {
-  return (
-    <section aria-labelledby="example-title">
-      <Container data-reveal-children className="grid gap-27 py-72 lg:grid-cols-2 lg:items-center lg:gap-72 lg:py-116">
-        <div className="flex flex-col gap-10">
-          <SectionTitle id="example-title" className="lg:text-33">
-            See the price before you book
-          </SectionTitle>
-          <p className="text-16 text-muted-foreground lg:text-20">
-            Every result shows the distance, the free space and the total price for your produce and dates.
-          </p>
-        </div>
-        <figure className="flex flex-col gap-10">
-          <div className="flex gap-17 rounded-17 bg-surface p-10 lg:p-17">
-            <img
-              src={coldRoomSm}
-              width={480}
-              height={360}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="w-116 shrink-0 rounded-10 object-cover lg:w-[150px]"
-            />
-            <div className="flex min-w-0 flex-col gap-4 py-6">
-              <p className="text-16 font-semibold">Cold Room A, Bukuru</p>
-              <p className="text-13 text-muted-foreground">2.3 km away · 4,500 kg free</p>
-              <p className="flex items-baseline gap-6">
-                <span className="text-26 font-bold">₦70,000</span>
-                <span className="text-13 text-muted-foreground">total</span>
-              </p>
-              <Badge variant="success">11.8 °C · In range</Badge>
-            </div>
-          </div>
-          <figcaption className="text-13 text-muted-foreground">Example for 500 kg of tomatoes, 7 days.</figcaption>
-        </figure>
-      </Container>
-    </section>
-  );
-}
-
 // ---------------------------------------------------------------- Owner band
 
-const ownerBenefits = ['List cold rooms, vehicles, or both', 'Book for farmers who walk in', 'See live readings from your units'];
+const ownerBenefits = [
+  'List your cold rooms and services',
+  'Set your own prices and capacity',
+  'Manage customer booking requests',
+];
 
 function OwnerBand() {
   return (
@@ -461,11 +418,11 @@ function OwnerBand() {
       <Container className="grid gap-27 py-72 lg:grid-cols-2 lg:items-center lg:gap-72 lg:py-116">
         <div data-reveal className="flex flex-col gap-17">
           <SectionTitle id="owner-title" className="lg:text-42">
-            Own a cold room or a refrigerated vehicle?
+            Make your agricultural services easier to find.
           </SectionTitle>
           <p className="text-16 text-brand-200">
-            Get bookings from farmers near you. You set your prices, and we pay you when each job is done, minus our
-            commission.
+            Bring your cold-room business or refrigerated transport service to a platform where farmers can discover
+            available options and send booking requests.
           </p>
         </div>
         <div className="flex flex-col gap-27">
@@ -477,101 +434,19 @@ function OwnerBand() {
               </li>
             ))}
           </ul>
-          <div data-reveal className="flex flex-col items-center gap-10 lg:flex-row lg:gap-27">
+          <div data-reveal className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-27">
             <Button asChild variant="inverse" size="lg" className="lg:w-auto">
               <Link to={to.ownerSignUp}>
-                List your unit <ArrowRightIcon aria-hidden="true" />
+                Register your business <ArrowRightIcon aria-hidden="true" />
               </Link>
             </Button>
-            <p className="text-13 text-brand-200">
-              Already listed?{' '}
-              <Link to={to.logIn} className="inline-flex min-h-44 items-center font-semibold text-white underline underline-offset-4">
-                Log in
-              </Link>
-            </p>
+            <Link
+              to="/transporter/sign-up"
+              className="inline-flex min-h-44 items-center font-semibold text-white underline underline-offset-4"
+            >
+              Register as a transporter
+            </Link>
           </div>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------- Waitlist
-
-// PRD L4. The contract has no waitlist endpoint yet, so the form only checks
-// the number and shows the sent state. Connect it when the endpoint exists.
-const NIGERIAN_PHONE = /^(?:\+?234|0)[789][01]\d{8}$/;
-
-function Waitlist() {
-  const [role, setRole] = useState<'FARMER' | 'OWNER'>('FARMER');
-  const [error, setError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const typed = String(new FormData(event.currentTarget).get('phone') ?? '').trim();
-    if (!NIGERIAN_PHONE.test(typed.replace(/[\s-]/g, ''))) {
-      setError('Enter an 11-digit phone number, like 0803 123 4567.');
-      return;
-    }
-    setError(null);
-    setSentTo(typed);
-  }
-
-  return (
-    <section aria-labelledby="waitlist-title">
-      <Container data-reveal-children className="grid gap-27 py-72 lg:grid-cols-2 lg:gap-72 lg:py-116">
-        <div className="flex flex-col gap-10">
-          <SectionTitle id="waitlist-title" className="lg:text-33">
-            Not ready to book yet?
-          </SectionTitle>
-          <p className="text-16 text-muted-foreground">
-            Leave your phone number. We’ll send you an SMS when we open in your area.
-          </p>
-        </div>
-        <div className="rounded-17 bg-surface p-17 lg:p-27">
-          {sentTo ? (
-            <div role="status" className="flex gap-10">
-              <CircleCheckIcon aria-hidden="true" className="size-20 shrink-0 text-success" />
-              <div>
-                <p className="text-16 font-semibold">You’re on the list</p>
-                <p className="text-13 text-muted-foreground">We’ll text {sentTo} when we open in your area.</p>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-17">
-              <Field data-invalid={!!error || undefined}>
-                <FieldLabel htmlFor="waitlist-phone">Phone number</FieldLabel>
-                <Input
-                  id="waitlist-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="e.g. 0803 123 4567"
-                  aria-invalid={!!error || undefined}
-                  aria-describedby={error ? 'waitlist-error' : undefined}
-                />
-                {error && <FieldError id="waitlist-error">{error}</FieldError>}
-              </Field>
-              <Field>
-                <FieldLabel id="waitlist-role">I am a</FieldLabel>
-                <ToggleGroup
-                  type="single"
-                  value={role}
-                  onValueChange={(v) => v && setRole(v as 'FARMER' | 'OWNER')}
-                  aria-labelledby="waitlist-role"
-                >
-                  <ToggleGroupItem value="FARMER">Farmer</ToggleGroupItem>
-                  <ToggleGroupItem value="OWNER">Cold storage owner</ToggleGroupItem>
-                </ToggleGroup>
-                <FieldDescription className="sr-only">Choose one</FieldDescription>
-              </Field>
-              <Button type="submit" variant="secondary" size="lg">
-                Send me updates
-              </Button>
-            </form>
-          )}
         </div>
       </Container>
     </section>
@@ -589,9 +464,10 @@ const footerLinks = [
     ],
   },
   {
-    title: 'For owners',
+    title: 'For service providers',
     links: [
-      { label: 'List your unit', to: to.ownerSignUp },
+      { label: 'List a cold room', to: to.ownerSignUp },
+      { label: 'Register as a transporter', to: '/transporter/sign-up' },
       { label: 'Log in', to: to.logIn },
     ],
   },
