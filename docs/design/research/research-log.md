@@ -89,3 +89,23 @@ Date: 15 December 2026. Platforms: iOS (account screens), web (menus).
 5. **A small-screen menu is a full-height panel with a few large links.** [Open](https://mobbin.com/screens/a1869a59-77fb-4ff5-8149-527f1fb06747) (full screen, large links, account last), [Quartz](https://mobbin.com/screens/a1e94364-471c-4e96-8af6-5c8a9dc84446) (a panel from the side over a dimmed page). Most other web results were desktop menus and did not apply.
 
 **Decisions informed.** Plan `docs/design/plans/account-menu-motion.md`: DD-027 (confirm log-out), DD-029 (owner account entry).
+
+## R-005: Admin dashboard
+
+Date: 16 December 2026. Platform: web.
+
+**Question.** What does an admin or seller dashboard show first, and how do teams review and approve applications?
+
+**Searches.**
+
+- Web screens: "marketplace admin dashboard overview with key totals and a list of items waiting for review"
+- Web screens: "admin review page to approve or reject a seller application with details and reject reason"
+
+**What we saw.**
+
+1. **The home page opens with work that waits, then the numbers.** [Klook](https://mobbin.com/screens/e9648862-c88a-49fd-8a4a-9ee36f3e89fd) (a to-do list and "Pending items" above the data), [Shopify](https://mobbin.com/screens/a14400bb-6617-4890-af09-01c012c69998) ("Fulfill orders 4", "Capture payments 1").
+2. **Review queues use status tabs, and details open beside the list with the actions on top.** [Discord](https://mobbin.com/screens/77e2e431-ec73-4eaf-b60b-28b51482d09c) (Pending, All, Rejected; Approve and Reject in a side panel), [Assembly](https://mobbin.com/screens/f77c7f8c-610d-4a08-8264-9ea2aaaf5f3f) (an approvals inbox).
+3. **Approve and deny sit side by side, and a toast confirms the result.** [Whop](https://mobbin.com/screens/88f31e08-8b43-4cf7-b26f-6d73d6a73dc1), [Klaviyo](https://mobbin.com/screens/8dd26845-c730-4da6-b953-570e5025ed49) (status filter and "Review rejected" toast).
+4. **Long lists are tables with search and status filters above them, and a left sidebar for sections.** [Square](https://mobbin.com/screens/36ae5076-f9b4-488d-a3b9-ace1d89c8aba), [Klook](https://mobbin.com/screens/e9648862-c88a-49fd-8a4a-9ee36f3e89fd).
+
+**Decisions informed.** Plan `docs/design/plans/admin-dashboard.md`: DD-033 (Needs you first), DD-035 (approve and not approve).
